@@ -2151,6 +2151,10 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().toggle_tab_bar_callback = Some(callback);
     }
 
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        Some(self.0.lock().renderer.graphics_context())
+    }
+
     fn draw(&self, scene: &gpui::Scene) {
         let mut this = self.0.lock();
         this.renderer.draw(scene);

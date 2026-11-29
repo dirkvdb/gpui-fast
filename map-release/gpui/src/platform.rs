@@ -1327,6 +1327,10 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn on_close(&self, callback: Box<dyn FnOnce()>);
     fn on_appearance_changed(&self, callback: Box<dyn FnMut()>);
     fn on_button_layout_changed(&self, _callback: Box<dyn FnMut()>) {}
+    /// Returns the active window renderer's GPU context, when supported.
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        None
+    }
     fn draw(&self, scene: &Scene);
     fn draw_composed(&self, scene: crate::fast::composition::ComposedScene<'_>) {
         crate::fast::composition::draw_uncomposed(self, scene)

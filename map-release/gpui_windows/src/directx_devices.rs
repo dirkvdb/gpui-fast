@@ -1,3 +1,4 @@
+// Modified by Longbridge for gpui-fast.
 use anyhow::{Context, Result};
 use gpui_util::ResultExt;
 use itertools::Itertools;
@@ -74,18 +75,9 @@ impl DirectXDevices {
 
 #[inline]
 fn check_debug_layer_available() -> bool {
-    #[cfg(debug_assertions)]
-    {
-        use windows::Win32::Graphics::Dxgi::{DXGIGetDebugInterface1, IDXGIInfoQueue};
-
-        unsafe { DXGIGetDebugInterface1::<IDXGIInfoQueue>(0) }
-            .log_err()
-            .is_some()
-    }
-    #[cfg(not(debug_assertions))]
-    {
-        false
-    }
+    // Packaging enables debug assertions only to select runtime shader compilation.
+    // Distributed builds must not probe or enable optional Windows debug layers.
+    false
 }
 
 #[inline]
@@ -93,10 +85,6 @@ fn get_dxgi_factory(debug_layer_available: bool) -> Result<IDXGIFactory6> {
     let factory_flag = if debug_layer_available {
         DXGI_CREATE_FACTORY_DEBUG
     } else {
-        #[cfg(debug_assertions)]
-        log::warn!(
-            "Failed to get DXGI debug interface. DirectX debugging features will be disabled."
-        );
         DXGI_CREATE_FACTORY_FLAGS::default()
     };
     unsafe { Ok(CreateDXGIFactory2(factory_flag)?) }

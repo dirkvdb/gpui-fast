@@ -270,6 +270,13 @@ pub struct WgpuRenderer {
 }
 
 impl WgpuRenderer {
+    /// Clones this window renderer's current context, including its dynamic texture store.
+    pub fn graphics_context(&self) -> Option<WgpuContext> {
+        let core = self.core()?;
+        let context = self.context.as_ref()?.borrow();
+        context.as_ref().filter(|gpu| Arc::ptr_eq(&gpu.device, &core.resources.device)).cloned()
+    }
+
     fn core(&self) -> Option<&WgpuRendererCore> {
         match &self.state {
             RendererState::Ready { core, .. } | RendererState::Unconfigured { core } => Some(core),

@@ -2035,6 +2035,11 @@ impl PlatformWindow for WaylandWindow {
         self.0.callbacks.borrow_mut().button_layout_changed = Some(callback);
     }
 
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        let context = self.borrow().renderer.as_ref()?.graphics_context()?;
+        Some(Box::new(context))
+    }
+
     fn draw(&self, scene: &Scene) {
         let mut state = self.borrow_mut();
         let state = &mut *state;

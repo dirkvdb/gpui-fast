@@ -2612,6 +2612,15 @@ impl Window {
             .map(|view| view.clone().downcast::<E>().ok())
     }
 
+    /// Clones the active platform renderer's context of type `T`, if available.
+    pub fn graphics_context<T: 'static>(&self) -> Option<T> {
+        self.platform_window
+            .graphics_context()?
+            .downcast::<T>()
+            .ok()
+            .map(|context| *context)
+    }
+
     /// Obtain a handle to the window that belongs to this context.
     pub fn window_handle(&self) -> AnyWindowHandle {
         self.handle

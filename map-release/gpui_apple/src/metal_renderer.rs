@@ -171,6 +171,17 @@ pub struct PathRasterizationVertex {
 }
 
 impl MetalRenderer {
+    /// Native device, queue and sprite registration for external renderers.
+    pub fn graphics_context(&self) -> Box<dyn std::any::Any> {
+        use crate::fast::dynamic_textures as textures;
+        Box::new((
+            self.device.clone(),
+            self.command_queue.clone(),
+            textures::import_texture as fn(Retained<ProtocolObject<dyn MTLTexture>>, gpui::Size<gpui::DevicePixels>) -> anyhow::Result<gpui::DynamicTexture>,
+            textures::release_texture as fn(gpui::DynamicTexture),
+        ))
+    }
+
     /// Creates a new MetalRenderer with a CAMetalLayer for window-based rendering.
     pub fn new(
         instance_buffer_pool: Arc<Mutex<InstanceBufferPool>>,

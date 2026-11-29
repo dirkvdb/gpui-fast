@@ -98,6 +98,22 @@ pub(crate) fn view(id: AtlasTextureId) -> Option<[Option<ID3D11ShaderResourceVie
     Some([Some(view.clone())])
 }
 
+pub(crate) fn import_texture(texture: ID3D11Texture2D, size: Size<DevicePixels>) -> Result<gpui::DynamicTexture> {
+    let store = PLATFORM.read().clone().context("Direct3D texture store unavailable")?;
+    let (device, _) = store.gpu.read().clone();
+    let view = create_view(&device, &texture)?;
+    let handle = gpui::DynamicTexture::new_gpu(size)?;
+    store.textures.lock().insert(handle.id().atlas_texture_id().index, Entry { size, gpu: Some((texture, view)) });
+    Ok(handle)
+}
+
+pub(crate) fn release_texture(handle: gpui::DynamicTexture) {
+    if let Some(store) = PLATFORM.read().as_ref() {
+        store.remove_texture(handle.id());
+    }
+    handle.remove();
+}
+
 impl DynamicTexturePlatform for DirectXDynamicTextures {
     fn create_texture(
         &self,

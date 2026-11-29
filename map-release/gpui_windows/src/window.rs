@@ -1048,6 +1048,21 @@ impl PlatformWindow for WindowsWindow {
             .set(Some(callback));
     }
 
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
+        use crate::fast::dynamic_textures as textures;
+
+        let renderer = self.state.renderer.borrow();
+        let devices = renderer.devices.as_ref()?;
+        Some(Box::new((
+            devices.adapter.clone(),
+            devices.device.clone(),
+            devices.device_context.clone(),
+            textures::import_texture as fn(ID3D11Texture2D, gpui::Size<gpui::DevicePixels>) -> anyhow::Result<gpui::DynamicTexture>,
+            textures::release_texture as fn(gpui::DynamicTexture),
+        )))
+    }
+
     fn draw(&self, scene: &Scene) {
         self.state
             .renderer

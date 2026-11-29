@@ -229,6 +229,22 @@ impl MetalDynamicTextures {
     }
 }
 
+pub(crate) fn import_texture(texture: Texture, size: Size<DevicePixels>) -> Result<gpui::DynamicTexture> {
+    use objc2_metal::MTLResource as _;
+    let store = METAL_TEXTURES.read().clone().context("Metal texture store unavailable")?;
+    anyhow::ensure!(texture.device().registryID() == store.device.registryID(), "Texture belongs to another Metal device");
+    let handle = gpui::DynamicTexture::new_gpu(size)?;
+    store.textures.lock().insert(handle.id(), (texture, size));
+    Ok(handle)
+}
+
+pub(crate) fn release_texture(handle: gpui::DynamicTexture) {
+    if let Some(store) = METAL_TEXTURES.read().as_ref() {
+        store.remove_texture(handle.id());
+    }
+    handle.remove();
+}
+
 impl DynamicTexturePlatform for MetalDynamicTextures {
     fn create_texture(
         &self,

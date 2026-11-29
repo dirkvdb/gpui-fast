@@ -1757,6 +1757,11 @@ impl PlatformWindow for X11Window {
         self.0.callbacks.borrow_mut().button_layout_changed = Some(callback);
     }
 
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        let context = self.0.state.borrow().renderer.as_ref()?.graphics_context()?;
+        Some(Box::new(context))
+    }
+
     fn draw(&self, scene: &Scene) {
         let mut inner = self.0.state.borrow_mut();
         let inner = &mut *inner;

@@ -83,6 +83,14 @@ impl WgpuContext {
 }
 
 impl WgpuDynamicTexture {
+    /// Clones the backing texture for an external producer using this same device and queue.
+    pub fn target_texture(&self) -> Result<wgpu::Texture> {
+        anyhow::ensure!(!self.context.device_lost(), "dynamic texture device is lost");
+        self.context.fast_dynamic_textures.view(self.texture.id())
+            .map(|view| view.texture().clone())
+            .ok_or_else(|| anyhow::anyhow!("dynamic texture was removed"))
+    }
+
     /// Writes new contents and refreshes the window only after success.
     ///
     /// Submit the producer's commands on the creating context's queue before
