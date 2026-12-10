@@ -9,6 +9,7 @@
 
 pub(crate) mod anchored_popup;
 pub(crate) mod composition;
+pub(crate) mod dynamic_textures;
 pub(crate) mod marked_text;
 pub(crate) mod menu;
 pub(crate) mod popup_host;

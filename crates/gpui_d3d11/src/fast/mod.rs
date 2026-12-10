@@ -19,6 +19,11 @@ pub(crate) mod opaque_tiles;
 pub(crate) mod partial;
 pub mod popup_surface;
 pub(crate) mod rounded_clip;
+#[cfg(any(fast_runtime_shaders, test))]
+pub(crate) mod runtime_shaders;
+
+#[doc(hidden)]
+pub use dynamic_textures::graphics_context;
 
 /// The D3D11 device of a session, for the window side's device-removal wake
 /// (`gpui_windows::fast::frame_schedule`).

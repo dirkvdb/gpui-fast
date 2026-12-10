@@ -1813,12 +1813,19 @@ pub(crate) mod shader_resources {
         Fragment,
     }
 
+    #[cfg(not(fast_runtime_shaders))]
     macro_rules! compiled_shader {
         ($name:literal) => {
             include_bytes!(concat!(env!("OUT_DIR"), "/", $name, ".cso"))
         };
     }
 
+    #[cfg(fast_runtime_shaders)]
+    pub(crate) fn shader_bytes(module: ShaderModule, stage: ShaderStage) -> Result<&'static [u8]> {
+        crate::fast::runtime_shaders::shader_bytes(module, stage)
+    }
+
+    #[cfg(not(fast_runtime_shaders))]
     pub(crate) fn shader_bytes(module: ShaderModule, stage: ShaderStage) -> Result<&'static [u8]> {
         let bytes: &'static [u8] = match (module, stage) {
             (ShaderModule::Quad, ShaderStage::Vertex) => compiled_shader!("quad_vs"),

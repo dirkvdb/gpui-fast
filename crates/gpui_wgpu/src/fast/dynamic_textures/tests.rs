@@ -158,6 +158,19 @@ fn draw_other(
     image::RgbaImage::from_raw(side, side, bytes).unwrap()
 }
 
+#[test]
+fn external_target_is_the_registered_render_texture() {
+    let (context, _) = WgpuContext::new_headless().expect("GPU required");
+    let owner = context
+        .create_dynamic_texture(size(DevicePixels(16), DevicePixels(16)))
+        .unwrap();
+    let view = context
+        .fast_dynamic_textures
+        .view(owner.texture.id())
+        .unwrap();
+    assert_eq!(&owner.target_texture().unwrap(), view.texture());
+}
+
 #[gpui::test]
 fn gpu_written_textures_are_owned_clipped_and_context_local(cx: &mut gpui::TestAppContext) {
     let (context, _) = WgpuContext::new_headless().expect("GPU required");

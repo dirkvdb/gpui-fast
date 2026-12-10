@@ -270,7 +270,7 @@ pub struct WgpuRenderer {
 }
 
 impl WgpuRenderer {
-    fn core(&self) -> Option<&WgpuRendererCore> {
+    pub(crate) fn core(&self) -> Option<&WgpuRendererCore> {
         match &self.state {
             RendererState::Ready { core, .. } | RendererState::Unconfigured { core } => Some(core),
             RendererState::Released => None,

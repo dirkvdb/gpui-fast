@@ -1082,6 +1082,11 @@ impl PlatformWindow for WindowsWindow {
             .set(Some(callback));
     }
 
+    #[cfg(feature = "d3d11")]
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        crate::fast::dynamic_textures::graphics_context(self)
+    }
+
     fn draw(&self, scene: &Scene) {
         self.state
             .renderer
