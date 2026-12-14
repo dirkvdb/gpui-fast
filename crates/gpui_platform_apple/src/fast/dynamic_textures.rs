@@ -228,6 +228,41 @@ impl MetalDynamicTextures {
     }
 }
 
+impl crate::metal_renderer::MetalRenderer {
+    /// Clones the device, queue and texture registration hooks for this renderer.
+    pub fn graphics_context(&self) -> Box<dyn std::any::Any> {
+        Box::new((
+            self.device.clone(),
+            self.command_queue.clone(),
+            import_texture as fn(Texture, Size<DevicePixels>) -> Result<gpui::DynamicTexture>,
+            release_texture as fn(gpui::DynamicTexture),
+        ))
+    }
+}
+
+fn import_texture(texture: Texture, size: Size<DevicePixels>) -> Result<gpui::DynamicTexture> {
+    use objc2_metal::MTLResource as _;
+
+    let store = METAL_TEXTURES
+        .read()
+        .clone()
+        .context("Metal texture store unavailable")?;
+    anyhow::ensure!(
+        texture.device().registryID() == store.device.registryID(),
+        "texture belongs to another Metal device"
+    );
+    let handle = gpui::DynamicTexture::new_gpu(size)?;
+    store.textures.lock().insert(handle.id(), (texture, size));
+    Ok(handle)
+}
+
+fn release_texture(handle: gpui::DynamicTexture) {
+    if let Some(store) = METAL_TEXTURES.read().as_ref() {
+        store.remove_texture(handle.id());
+    }
+    handle.remove();
+}
+
 impl DynamicTexturePlatform for MetalDynamicTextures {
     fn create_texture(
         &self,

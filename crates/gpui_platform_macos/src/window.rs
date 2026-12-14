@@ -2282,6 +2282,10 @@ impl PlatformWindow for MacWindow {
         self.0.as_ref().lock().toggle_tab_bar_callback = Some(callback);
     }
 
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        crate::fast::dynamic_textures::graphics_context(self)
+    }
+
     fn draw(&self, scene: &gpui::Scene) {
         if let Some(view_link) = &self.2 {
             view_link.did_present();
