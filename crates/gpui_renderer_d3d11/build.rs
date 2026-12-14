@@ -43,6 +43,9 @@ fn main() {
         return;
     }
     crate::fast_rounded_clip_shader::stage();
+    if crate::fast_rounded_clip_shader::enable_runtime_shaders() {
+        return;
+    }
     let debug_assertions = env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some();
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
 

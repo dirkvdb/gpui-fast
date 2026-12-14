@@ -15,6 +15,8 @@ pub(crate) mod composition;
 pub(crate) mod device_recovery;
 pub(crate) mod device_wake;
 pub(crate) mod drop_target_helper;
+#[cfg(feature = "d3d11")]
+pub(crate) mod dynamic_textures;
 pub(crate) mod font_fallback;
 pub(crate) mod frame_schedule;
 pub(crate) mod initial_placement;

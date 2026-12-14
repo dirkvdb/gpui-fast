@@ -1331,6 +1331,10 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     }
     fn on_appearance_changed(&self, callback: Box<dyn FnMut()>);
     fn on_button_layout_changed(&self, _callback: Box<dyn FnMut()>) {}
+    fn graphics_context(&self) -> Option<Box<dyn std::any::Any>> {
+        crate::fast::dynamic_textures::no_graphics_context()
+    }
+
     fn draw(&self, scene: &Scene);
     fn draw_composed(&self, scene: crate::fast::composition::ComposedScene<'_>) {
         crate::fast::composition::draw_uncomposed(self, scene)

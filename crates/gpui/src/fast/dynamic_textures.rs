@@ -37,6 +37,21 @@ use crate::{
     PolychromeSprite, Scene, TileId, Window, point,
 };
 
+pub(crate) fn no_graphics_context() -> Option<Box<dyn std::any::Any>> {
+    None
+}
+
+impl Window {
+    /// Clones this window renderer’s graphics context of type `T`, if available.
+    pub fn graphics_context<T: 'static>(&self) -> Option<T> {
+        self.platform_window
+            .graphics_context()?
+            .downcast::<T>()
+            .ok()
+            .map(|context| *context)
+    }
+}
+
 /// Bytes per pixel of a dynamic texture: BGRA8, matching the scene's
 /// polychrome sprite format.
 const BYTES_PER_PIXEL: usize = 4;

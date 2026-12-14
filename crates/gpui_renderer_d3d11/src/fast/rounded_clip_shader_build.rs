@@ -1,10 +1,23 @@
-//! Both debug runtime compilation and release FXC compilation consume the
-//! same generated, self-contained shader. Upstream HLSL stays unchanged.
+//! Runtime compilation and FXC consume the same generated, self-contained
+//! shader. Upstream HLSL stays unchanged.
 
 use std::path::{Path, PathBuf};
 
 pub fn generated_path(out_dir: impl AsRef<Path>) -> PathBuf {
     out_dir.as_ref().join("rounded_clip_shaders.hlsl")
+}
+
+/// MinGW cross-builds cannot run the Windows SDK's FXC. Prefer supplied bytecode
+/// when available; otherwise embed HLSL and compile it on Windows at runtime.
+pub fn enable_runtime_shaders() -> bool {
+    println!("cargo:rustc-check-cfg=cfg(fast_runtime_shaders)");
+    let enabled = !cfg!(windows)
+        && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu")
+        && std::env::var_os("GPUI_SHADERS_DIR").is_none();
+    if enabled {
+        println!("cargo:rustc-cfg=fast_runtime_shaders");
+    }
+    enabled
 }
 
 pub fn stage() {
