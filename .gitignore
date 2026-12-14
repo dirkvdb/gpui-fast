@@ -1,2 +1,4 @@
 /target
+/map-release/target
+/map-release/Cargo.lock
 /.claude/worktrees/

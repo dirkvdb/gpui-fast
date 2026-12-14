@@ -35,7 +35,7 @@ export function validate(config: ReleaseConfig, dest = DEST): string {
     const pkg = manifest.package;
     versions.add(pkg.version);
     requireCondition(JSON.stringify(pkg.publish) === '["crates-io"]', `${crate}: unexpected publish registry`);
-    requireCondition(pkg.repository === config.repository && pkg.homepage === config.homepage, `${crate}: unexpected release URLs`);
+    requireCondition(pkg.repository === config.repository && !("homepage" in pkg), `${crate}: unexpected release URLs`);
     for (const group of [manifest, ...Object.values(manifest.target ?? {})] as Manifest[]) {
       for (const section of ["dependencies", "build-dependencies"]) {
         for (const dep of Object.values(group[section] ?? {}) as any[]) {
@@ -54,8 +54,8 @@ export function validate(config: ReleaseConfig, dest = DEST): string {
     ], true).trim().split(/\r?\n/).map(file => file.replaceAll("\\", "/"));
     requireCondition(files.includes("LICENSE") && files.includes("README.md"), `${crate}: missing license or README`);
     requireCondition(!files.some(file => /^(examples|benches|tests)\//.test(file)), `${crate}: development files included in package`);
-    if (crate === "gpui") {
-      for (const resource of ["resources/windows/gpui.rc", "resources/windows/gpui.manifest.xml"]) {
+    if (crate === "gpui_platform_windows") {
+      for (const resource of ["resources/gpui.rc", "resources/gpui.manifest.xml"]) {
         requireCondition(files.includes(resource), `${crate}: missing Windows build resource ${resource}`);
       }
     }

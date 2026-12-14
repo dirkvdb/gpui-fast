@@ -20,7 +20,7 @@
 //! [`crate::Window::refresh_dynamic_texture`].
 
 use anyhow::{Context as _, Result};
-use collections::FxHashMap;
+use gpui_util::collections::FxHashMap;
 use std::{
     borrow::Cow,
     collections::HashMap,
@@ -36,6 +36,21 @@ use crate::{
     AtlasTextureId, AtlasTextureKind, AtlasTile, Bounds, DevicePixels, GlobalElementId, Pixels,
     PolychromeSprite, Scene, TileId, Window, point,
 };
+
+pub(crate) fn no_graphics_context() -> Option<Box<dyn std::any::Any>> {
+    None
+}
+
+impl Window {
+    /// Clones this window renderer’s graphics context of type `T`, if available.
+    pub fn graphics_context<T: 'static>(&self) -> Option<T> {
+        self.platform_window
+            .graphics_context()?
+            .downcast::<T>()
+            .ok()
+            .map(|context| *context)
+    }
+}
 
 /// Bytes per pixel of a dynamic texture: BGRA8, matching the scene's
 /// polychrome sprite format.
@@ -1048,7 +1063,11 @@ mod tests {
                     ..Default::default()
                 });
 
-                window.invalidator.set_dirty(false);
+                window.invalidator.set_dirty(
+                    false,
+                    #[cfg(feature = "profiler")]
+                    || window.window_profiler.now(),
+                );
                 window.needs_present.set(false);
                 window.refresh_dynamic_texture(texture).unwrap();
                 assert!(window.invalidator.is_dirty());
@@ -1068,7 +1087,11 @@ mod tests {
                     dirty_tiles: Vec::new(),
                 });
                 super::finish_frame(window);
-                window.invalidator.set_dirty(false);
+                window.invalidator.set_dirty(
+                    false,
+                    #[cfg(feature = "profiler")]
+                    || window.window_profiler.now(),
+                );
                 window.refresh_dynamic_texture(texture).unwrap();
                 assert!(window.invalidator.is_dirty());
                 texture.remove();
