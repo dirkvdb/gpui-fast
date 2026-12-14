@@ -20,6 +20,11 @@ pub(crate) mod opaque_tiles;
 pub(crate) mod partial;
 pub mod popup_surface;
 pub(crate) mod rounded_clip;
+#[cfg(any(fast_runtime_shaders, test))]
+pub(crate) mod runtime_shaders;
+
+#[doc(hidden)]
+pub use dynamic_textures::graphics_context;
 
 use windows::Win32::Graphics::Dxgi::DXGI_RGBA;
 

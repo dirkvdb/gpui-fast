@@ -1037,6 +1037,18 @@ pub struct WgpuDynamicTexture {
     texture: DynamicTexture,
 }
 
+impl crate::WgpuRenderer {
+    /// Clones the active desktop renderer context, if it still owns the surface resources.
+    pub fn graphics_context(&self) -> Option<WgpuContext> {
+        let core = self.core()?;
+        let context = self.context.as_ref()?.try_borrow().ok()?;
+        context
+            .as_ref()
+            .filter(|gpu| Arc::ptr_eq(&gpu.device, &core.resources.device))
+            .cloned()
+    }
+}
+
 impl WgpuContext {
     /// Allocates a GPU-written dynamic texture on this context's device.
     ///
@@ -1079,6 +1091,22 @@ impl WgpuContext {
 }
 
 impl WgpuDynamicTexture {
+    /// Clones the render target for a producer that submits on the same queue.
+    ///
+    /// The caller orders its writes before GPUI samples the texture and keeps
+    /// this owner alive while GPUI displays it.
+    pub fn target_texture(&self) -> Result<wgpu::Texture> {
+        anyhow::ensure!(
+            !self.context.device_lost(),
+            "dynamic texture device is lost"
+        );
+        self.context
+            .fast_dynamic_textures
+            .view(self.texture.id())
+            .map(|view| view.texture().clone())
+            .ok_or_else(|| anyhow::anyhow!("dynamic texture was removed"))
+    }
+
     /// Writes new contents and refreshes the window only after success.
     ///
     /// Submit the producer's commands on the creating context's queue before

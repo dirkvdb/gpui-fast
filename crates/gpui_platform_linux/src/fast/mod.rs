@@ -9,6 +9,8 @@
 #[cfg(any(feature = "wayland", feature = "x11"))]
 pub(crate) mod composition;
 #[cfg(any(feature = "wayland", feature = "x11"))]
+pub(crate) mod dynamic_textures;
+#[cfg(any(feature = "wayland", feature = "x11"))]
 pub(crate) mod pinch;
 #[cfg(any(feature = "wayland", feature = "x11"))]
 pub(crate) mod popup_host;

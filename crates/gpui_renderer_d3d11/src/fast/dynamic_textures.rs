@@ -19,12 +19,12 @@
 //! headless the backend holds no device at all, so the device and the driver
 //! can be released; the next renderer brings its device back.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{any::Any, collections::HashMap, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use gpui::{
-    AtlasTextureId, Bounds, DevicePixels, DynamicTextureId, DynamicTexturePlatform, Size,
-    set_dynamic_texture_platform,
+    AtlasTextureId, Bounds, DevicePixels, DynamicTexture, DynamicTextureId, DynamicTexturePlatform,
+    Size, set_dynamic_texture_platform,
 };
 use parking_lot::{Mutex, RwLock};
 use windows::Win32::Graphics::{
@@ -32,8 +32,13 @@ use windows::Win32::Graphics::{
         D3D11_BIND_SHADER_RESOURCE, D3D11_BOX, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT,
         ID3D11Device, ID3D11DeviceContext, ID3D11ShaderResourceView, ID3D11Texture2D,
     },
-    Dxgi::Common::*,
+    Dxgi::{
+        Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC},
+        IDXGIAdapter1,
+    },
 };
+
+use crate::D3D11Renderer;
 
 /// BGRA8, matching the scene's polychrome sprite format.
 const BYTES_PER_PIXEL: u32 = 4;
@@ -95,7 +100,8 @@ pub(crate) fn release_device() {
     let Some(platform) = PLATFORM.read().clone() else {
         return;
     };
-    *platform.gpu.write() = None;
+    let mut gpu = platform.gpu.write();
+    *gpu = None;
     for entry in platform.textures.lock().values_mut() {
         entry.gpu = None;
     }
@@ -109,7 +115,8 @@ pub(crate) fn handle_device_lost(device: &ID3D11Device, device_context: &ID3D11D
     let Some(platform) = PLATFORM.read().clone() else {
         return;
     };
-    *platform.gpu.write() = Some((device.clone(), device_context.clone()));
+    let mut gpu = platform.gpu.write();
+    *gpu = Some((device.clone(), device_context.clone()));
     for entry in platform.textures.lock().values_mut() {
         entry.gpu = None;
     }
@@ -122,6 +129,65 @@ pub(crate) fn view(id: AtlasTextureId) -> Option<[Option<ID3D11ShaderResourceVie
     let textures = platform.textures.lock();
     let (_, view) = textures.get(&id.index)?.gpu.as_ref()?;
     Some([Some(view.clone())])
+}
+
+type ImportTexture = fn(ID3D11Texture2D, Size<DevicePixels>) -> Result<DynamicTexture>;
+type GraphicsContext = (
+    IDXGIAdapter1,
+    ID3D11Device,
+    ID3D11DeviceContext,
+    ImportTexture,
+    fn(DynamicTexture),
+);
+
+/// The renderer's current adapter and device, with GPU texture import and release callbacks.
+/// The producer must synchronize external writes with the returned immediate context on the
+/// window thread, and obtain a fresh context and reimport its textures after device loss.
+pub fn graphics_context(renderer: &D3D11Renderer) -> Option<Box<dyn Any>> {
+    let devices = renderer.devices.as_ref()?;
+    let context: GraphicsContext = (
+        devices.adapter.clone(),
+        devices.device.clone(),
+        devices.device_context.clone(),
+        import_texture,
+        release_texture,
+    );
+    Some(Box::new(context))
+}
+
+fn import_texture(texture: ID3D11Texture2D, size: Size<DevicePixels>) -> Result<DynamicTexture> {
+    let platform = PLATFORM.read();
+    let store = platform
+        .as_ref()
+        .context("Direct3D texture store unavailable")?;
+    // Keep recovery from changing the store's device until the view has been registered.
+    let gpu = store.gpu.read();
+    let (device, _) = gpu
+        .as_ref()
+        .context("Direct3D texture device unavailable")?;
+    // SAFETY: `texture` retains the D3D11 resource from which we retrieve the device.
+    let texture_device = unsafe { texture.GetDevice() }.context("getting the texture's device")?;
+    anyhow::ensure!(
+        &texture_device == device,
+        "texture belongs to a different D3D11 device"
+    );
+    let view = create_view(device, &texture)?;
+    let handle = DynamicTexture::new_gpu(size)?;
+    store.textures.lock().insert(
+        handle.id().atlas_texture_id().index,
+        Entry {
+            size,
+            gpu: Some((texture, view)),
+        },
+    );
+    Ok(handle)
+}
+
+fn release_texture(handle: DynamicTexture) {
+    if let Some(store) = PLATFORM.read().as_ref() {
+        store.remove_texture(handle.id());
+    }
+    handle.remove();
 }
 
 impl DirectXDynamicTextures {
