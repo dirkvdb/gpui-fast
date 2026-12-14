@@ -129,6 +129,9 @@ export function prepare(config: ReleaseConfig, version: string, dest = DEST): vo
     const notices = [resolve(ROOT, "NOTICE"), resolve(source, "NOTICE")]
       .filter(existsSync).map(path => readFileSync(path, "utf8"));
     if (notices.length) writeFileSync(resolve(target, "NOTICE"), notices.join("\n\n"));
+    // The upstream README is a symlink to the repository README. Replace the
+    // copied link before writing the standalone crate's release notes.
+    rmSync(resolve(target, "README.md"), { force: true });
     writeFileSync(resolve(target, "README.md"),
       `# ${fastName(name)}\n\nGPUI with gpui-fast rendering and layout optimizations.\n\n`
       + `Source and documentation: [${config.repository}](${config.repository}).\n\n`
